@@ -108,7 +108,7 @@ keycloak-psso.jar: OK
 
 $ ssh-keygen -Y verify -f allowed_signers -I franciaa@uio.no \
     -n file -s keycloak-psso.jar.sha256.sig < keycloak-psso.jar.sha256
-Good "file" signature for franciaa@uio.no with RSA key SHA256:rSbAcdqbMIYLHmnh+0xocKuxBpAmTJbwTCd8yeJKk2E
+Good "file" signature for franciaa@uio.no with ED25519 key SHA256:56zeS7yV2PWg/29Z2wK48mfdFUoWGYUZEhFwSFTIiHY
 ```
 
 Both commands must succeed. The first proves the jar matches the checksum, the
