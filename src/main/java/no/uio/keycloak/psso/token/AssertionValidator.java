@@ -198,7 +198,7 @@ public class AssertionValidator {
         }
 
         // ---- grant_type ----
-        if (!"urn:ietf:params:oauth:grant-type:jwt-bearer".equals(grantType) && !"refresh_token".equals(grantType) && !grantType.equals("password") && !grantType.equals("srv_challenge") && !grantType.equals("urn:ietf:params:oauth:grant-type:token-exchange")) {
+        if (!"urn:ietf:params:oauth:grant-type:jwt-bearer".equals(grantType) && !"refresh_token".equals(grantType) && !grantType.equals("password") && !grantType.equals("urn:ietf:params:oauth:grant-type:token-exchange")) {
             logger.error("Invalid grant type: " + grantType);
             throw new IllegalArgumentException("Invalid grant_type: " + grantType);
         }
