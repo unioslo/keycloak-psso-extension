@@ -682,6 +682,18 @@ public class PSSOResource {
         String refreshTokenString;
         Map<String,Object> assertionClaims;
 
+
+        // Groups macOS asks us to check membership for. Empty when none were requested.
+        GroupMembership.Settings groupSettings = GroupMembership.Settings.from(
+                realm.getComponentsStream(realm.getId(), UiTabProvider.class.getName())
+                        .filter(c -> "Platform Single Sign-on".equals(c.getProviderId()))
+                        .findFirst()
+                        .orElse(null));
+        List<String> requestedGroups = GroupMembership.requestedGroups(claims, groupSettings);
+        if (!requestedGroups.isEmpty()) {
+            logger.info("Platform SSO: Group membership requested for user " + sub + ": " + requestedGroups);
+        }
+
         // Never happens in Secure Enclave authentication.
         // Will be used if we implement other types of authentication methods
         if (isGrantType && claims.get("grant_type").toString().equals("refresh_token")) {
@@ -825,11 +837,13 @@ public class PSSOResource {
 
         } else {
 
+
+
             ClientModel client = session.clients().getClientByClientId(realm, "psso");
             EventBuilder event = new EventBuilder(realm, session, session.getContext().getConnection());
             Set<String> clientScopeIds = client.getClientScopes(true).keySet();
             //
-            IssuedTokens tokens = tokenIssuer.issueSignedTokens(realm, user, client, "openid offline_access urn:apple:platformsso groups", event, nonce, isRefreshTokenGrant, device);
+            IssuedTokens tokens = tokenIssuer.issueSignedTokens(realm, user, client, "openid offline_access urn:apple:platformsso groups", event, nonce, isRefreshTokenGrant, device, requestedGroups, groupSettings);
             RefreshToken refreshTokenObject = tokens.refreshTokenObject;
             String refreshExpiresIn = refreshTokenObject.getType().equals("Offline") ? null : String.valueOf(tokenIssuer.refreshExpiresIn);
             String expiresIn = String.valueOf(tokenIssuer.expiresIn);

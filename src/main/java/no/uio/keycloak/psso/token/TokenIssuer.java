@@ -38,6 +38,7 @@ import org.keycloak.common.util.Time;
 
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -65,6 +66,9 @@ public class TokenIssuer {
      * @param client   ClientModel (psso client)
      * @param scope    scope string (e.g. "openid offline_access urn:apple:platformsso")
      * @param event    EventBuilder (should be pre-filled with event/client/user)
+     * @param requestedGroups groups the device asked about. Unless empty, the response claim of the ID
+     *                 token is set to those the user belongs to, even when there are none.
+     * @param groupSettings which claims the groups are read from and answered in
      * @return IssuedTokens containing signed token strings (access, id, refresh)
      */
     public IssuedTokens issueSignedTokens(RealmModel realm,
@@ -74,7 +78,9 @@ public class TokenIssuer {
                                           EventBuilder event,
                                           String nonce,
                                           boolean isRefresh,
-                                          Device device
+                                          Device device,
+                                          List<String> requestedGroups,
+                                          GroupMembership.Settings groupSettings
                                             ) {
 
         // 1) Create a transient authentication session (used by some flows)
@@ -233,6 +239,13 @@ public class TokenIssuer {
         token.setNonce(nonce);
         token.setSessionId(userSession.getId());
         token.setOtherClaims("macSerial", device.getSerialNumber());
+        if (!requestedGroups.isEmpty()) {
+            List<String> grantedGroups =
+                    GroupMembership.grantedGroups(token.getOtherClaims(), groupSettings.sourceClaim(), requestedGroups);
+            logger.debugf("Platform SSO: Groups granted to user %s in claim %s: %s",
+                    user.getUsername(), groupSettings.responseClaim(), grantedGroups);
+            token.setOtherClaims(groupSettings.responseClaim(), grantedGroups);
+        }
         RefreshToken refreshTokenObject = builder.getRefreshToken();
         refreshTokenObject.setSubject(user.getId());
         refreshTokenObject.setPreferredUsername(user.getUsername());

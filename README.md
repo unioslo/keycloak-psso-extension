@@ -37,6 +37,59 @@ $ mvn clean install
 ```
 Device and user registrations require a valid Access Token from the user. Our companion SSO extension provides that authentication.
 
+### Group membership
+
+When a Mac asks for group membership at login, the extension answers with the requested groups
+that the user belongs to, in the `groups` claim of the ID token. If none match, the claim is an
+empty list.
+
+If the SSO extension renames these claims with `GroupRequestClaimName` or `GroupResponseClaimName`,
+set _Group request claim name_ and _Group response claim name_ in the Platform Single Sign-on
+settings to the same values. Requests from SSO extensions that leave `GroupRequestClaimName` unset
+are always understood.
+
+The user's groups are read from the ID token itself, so they must be put there by a protocol mapper.
+If a client scope of the _psso_ client already adds a `groups` claim to the ID token, there is nothing
+more to configure. Otherwise:
+
+1. In _Clients → psso → Client scopes → psso-dedicated_, add a _Group Membership_ mapper.
+2. Choose a _Token Claim Name_, for example `psso_groups`, and turn on _Add to ID token_ and
+   _Full group path_.
+3. In the Platform Single Sign-on settings, set _Groups claim_ to the same name. The default is `groups`.
+
+You can check the result under _Clients → psso → Client scopes → Evaluate → Generated ID token_.
+
+Any other claim that lists names works too, such as `realm_access.roles`, as long as it is in the ID
+token. If its mapper is in a separate client scope, add that scope to the _psso_ client as _Default_.
+
+On the Mac, the `PlatformSSO` settings of the MDM profile need both the groups and `UserAuthorizationMode`
+set to `Groups`:
+
+```xml
+<key>UserAuthorizationMode</key>
+<string>Groups</string>
+<key>AdditionalGroups</key>
+<array>
+    <string>psso-test</string>
+</array>
+```
+
+Without `UserAuthorizationMode`, macOS still creates the group and asks Keycloak about it, but ignores the
+answer. Memberships are updated each time the user authenticates with Platform SSO. To check one:
+
+```
+$ dseditgroup -o checkmember -m <username> psso-test
+```
+
+**Security:** Macs can grant administrator rights based on these groups.
+
+- **Keep _Full group path_ on, and use top-level groups for Macs.** The leading slash is ignored, so a Mac
+  asking for `mac_admin` matches `/mac_admin` and gets `mac_admin` back, but `/fake_group/mac_admin` doesn't
+  match. Without full paths, members of `fake_group/mac_admin` also pass as members of `mac_admin`.
+- **Use only one group mapper per claim.** If a second mapper adds names without paths to the same claim,
+  the full paths no longer protect you.
+- **Don't map a user attribute that users can edit themselves**, or they can give themselves any group.
+
 
 ## Verifying a release
 

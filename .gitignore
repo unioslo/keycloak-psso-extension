@@ -21,3 +21,5 @@ buildNumber.properties
 
 # Project context for AI sessions (not source)
 plans/
+
+.claude/

@@ -109,6 +109,34 @@ public class PSSOConfiguration implements UiTabProvider, UiTabProviderFactory<Co
                 .secret(true)
                 .add()
                 .property()
+                .name("groupAttribute")
+                .label("Groups claim")
+                .helpText("ID token claim listing the user's groups, used when a Mac asks for group membership at login. "
+                        + "It must be filled by a protocol mapper with \"Add to ID token\" on, in a default client scope "
+                        + "of the psso client. Macs can grant administrator rights based on this, so a mapper "
+                        + "must not read from a user attribute that users can edit themselves, and group mappers should "
+                        + "have \"Full group path\" on: without it, a subgroup fake_group/mac_admin is "
+                        + "indistinguishable from the top-level group mac_admin.")
+                .type(ProviderConfigProperty.STRING_TYPE)
+                .defaultValue("groups")
+                .add()
+                .property()
+                .name("groupRequestClaimName")
+                .label("Group request claim name")
+                .helpText("Must match GroupRequestClaimName in the SSO extension's MDM settings. When the extension "
+                        + "does not set it, macOS sends a standard OIDC claims request, which is always understood.")
+                .type(ProviderConfigProperty.STRING_TYPE)
+                .defaultValue("groups")
+                .add()
+                .property()
+                .name("groupResponseClaimName")
+                .label("Group response claim name")
+                .helpText("ID token claim the granted groups are returned in. Must match GroupResponseClaimName "
+                        + "in the SSO extension's MDM settings.")
+                .type(ProviderConfigProperty.STRING_TYPE)
+                .defaultValue("groups")
+                .add()
+                .property()
                 .name("clientIDOIDCFlow")
                 .label("Client ID for OIDC flow")
                 .helpText("Client ID for OIDC flow")
