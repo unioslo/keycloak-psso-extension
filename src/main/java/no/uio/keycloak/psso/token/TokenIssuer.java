@@ -67,7 +67,7 @@ public class TokenIssuer {
      * @param scope    scope string (e.g. "openid offline_access urn:apple:platformsso")
      * @param event    EventBuilder (should be pre-filled with event/client/user)
      * @param requestedGroups groups the device asked about. Unless empty, the response claim of the ID
-     *                 token is set to those the user belongs to, even when there are none.
+     *                 token is narrowed down to these, even when none are left.
      * @param groupSettings which claims the groups are read from and answered in
      * @return IssuedTokens containing signed token strings (access, id, refresh)
      */
@@ -241,7 +241,7 @@ public class TokenIssuer {
         token.setOtherClaims("macSerial", device.getSerialNumber());
         if (!requestedGroups.isEmpty()) {
             List<String> grantedGroups =
-                    GroupMembership.grantedGroups(token.getOtherClaims(), groupSettings.sourceClaim(), requestedGroups);
+                    GroupMembership.grantedGroups(token.getOtherClaims(), groupSettings.responseClaim(), requestedGroups);
             logger.debugf("Platform SSO: Groups granted to user %s in claim %s: %s",
                     user.getUsername(), groupSettings.responseClaim(), grantedGroups);
             token.setOtherClaims(groupSettings.responseClaim(), grantedGroups);

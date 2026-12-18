@@ -30,7 +30,7 @@ class GroupMembershipTest {
 
     private static final GroupMembership.Settings DEFAULT = GroupMembership.Settings.DEFAULT;
     private static final GroupMembership.Settings MAC_GROUPS =
-            new GroupMembership.Settings("groups", "mac_groups", "mac_groups");
+            new GroupMembership.Settings("mac_groups", "mac_groups");
 
     @Test
     void readsOidcClaimsRequest() throws Exception {
@@ -67,10 +67,8 @@ class GroupMembershipTest {
     @Test
     void grantsOnlyRequestedGroupsListedInClaim() {
         Map<String, Object> token = Map.of("groups", List.of("staff", "unrequested"));
-        for (String claim : new String[]{"groups", "", null}) {
-            assertEquals(List.of("staff"),
-                    GroupMembership.grantedGroups(token, claim, List.of("staff", "wheel")));
-        }
+        assertEquals(List.of("staff"),
+                GroupMembership.grantedGroups(token, "groups", List.of("staff", "wheel")));
     }
 
     @Test
@@ -85,9 +83,8 @@ class GroupMembershipTest {
         Map<String, Object> token = Map.of(
                 "groups", List.of("staff"),
                 "roles", List.of("wheel"),
-                "single", "wheel",
-                "realm_access", Map.of("roles", List.of("wheel")));
-        for (String claim : new String[]{"roles", "single", "realm_access.roles"}) {
+                "single", "wheel");
+        for (String claim : new String[]{"roles", "single"}) {
             assertEquals(List.of("wheel"),
                     GroupMembership.grantedGroups(token, claim, List.of("staff", "wheel")));
         }

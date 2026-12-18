@@ -43,24 +43,21 @@ When a Mac asks for group membership at login, the extension answers with the re
 that the user belongs to, in the `groups` claim of the ID token. If none match, the claim is an
 empty list.
 
-If the SSO extension renames these claims with `GroupRequestClaimName` or `GroupResponseClaimName`,
-set _Group request claim name_ and _Group response claim name_ in the Platform Single Sign-on
-settings to the same values. Requests from SSO extensions that leave `GroupRequestClaimName` unset
-are always understood.
-
-The user's groups are read from the ID token itself, so they must be put there by a protocol mapper.
-If a client scope of the _psso_ client already adds a `groups` claim to the ID token, there is nothing
-more to configure. Otherwise:
-
-1. In _Clients → psso → Client scopes → psso-dedicated_, add a _Group Membership_ mapper.
-2. Choose a _Token Claim Name_, for example `psso_groups`, and turn on _Add to ID token_ and
-   _Full group path_.
-3. In the Platform Single Sign-on settings, set _Groups claim_ to the same name. The default is `groups`.
+The user's groups are read from that same claim, so a protocol mapper must put them there. If a client
+scope of the _psso_ client already adds a `groups` claim to the ID token, there is nothing more to
+configure. Otherwise, in _Clients → psso → Client scopes → psso-dedicated_, add a _Group Membership_
+mapper with _Token Claim Name_ `groups`, and turn on _Add to ID token_ and _Full group path_. A
+_User Realm Role_ mapper works too, if you prefer roles. If the mapper is in a separate client scope,
+add that scope to the _psso_ client as _Default_.
 
 You can check the result under _Clients → psso → Client scopes → Evaluate → Generated ID token_.
 
-Any other claim that lists names works too, such as `realm_access.roles`, as long as it is in the ID
-token. If its mapper is in a separate client scope, add that scope to the _psso_ client as _Default_.
+If the SSO extension renames the claims with `GroupRequestClaimName` or `GroupResponseClaimName`,
+set _Group request claim name_ and _Group response claim name_ in the Platform Single Sign-on
+settings to the same values, and give the mapper the response claim name as its _Token Claim Name_.
+If other clients share the scope with your `groups` mapper, add a separate mapper to
+_psso-dedicated_ rather than renaming that one. Requests from SSO extensions that leave
+`GroupRequestClaimName` unset are always understood.
 
 On the Mac, the `PlatformSSO` settings of the MDM profile need both the groups and `UserAuthorizationMode`
 set to `Groups`:

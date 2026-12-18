@@ -19,7 +19,6 @@
 package no.uio.keycloak.psso.token;
 
 import org.keycloak.component.ComponentModel;
-import org.keycloak.utils.JsonUtils;
 
 import java.util.Collection;
 import java.util.List;
@@ -42,21 +41,20 @@ public final class GroupMembership {
     /**
      * The claim names in use, from the Platform Single Sign-on settings. Blank or missing names are "groups".
      *
-     * @param sourceClaim   ID token claim, filled by protocol mappers, listing the user's groups
      * @param requestClaim  login request claim with the groups, when the SSO extension sets
      *                      groupRequestClaimName
-     * @param responseClaim ID token claim the granted groups are returned in (groupResponseClaimName)
+     * @param responseClaim ID token claim listing the user's groups, filled by protocol mappers, and
+     *                      narrowed down to the requested ones in the answer (groupResponseClaimName)
      */
-    public record Settings(String sourceClaim, String requestClaim, String responseClaim) {
+    public record Settings(String requestClaim, String responseClaim) {
 
-        public static final Settings DEFAULT = new Settings(GROUPS, GROUPS, GROUPS);
+        public static final Settings DEFAULT = new Settings(GROUPS, GROUPS);
 
         public static Settings from(ComponentModel config) {
             if (config == null) {
                 return DEFAULT;
             }
             return new Settings(
-                    orGroups(config.get("groupAttribute")),
                     orGroups(config.get("groupRequestClaimName")),
                     orGroups(config.get("groupResponseClaimName")));
         }
@@ -98,19 +96,12 @@ public final class GroupMembership {
      * Filters the requested groups down to those listed in a claim of the ID token, spelled as requested.
      *
      * @param tokenClaims the ID token claims, as filled by the client's protocol mappers
-     * @param groupClaim  name of the claim listing the user's groups, "groups" if blank. Dots denote
-     *                    nesting, as in the "Token Claim Name" of a mapper.
+     * @param claim       name of the top-level claim listing the user's groups
      */
-    static List<String> grantedGroups(Map<String, Object> tokenClaims, String groupClaim, List<String> requested) {
-        String claim = groupClaim == null || groupClaim.isBlank() ? GROUPS : groupClaim.trim();
-        Object value = tokenClaims;
-        for (String key : JsonUtils.splitClaimPath(claim)) {
-            value = value instanceof Map<?, ?> map ? map.get(key) : null;
-        }
-
+    static List<String> grantedGroups(Map<String, Object> tokenClaims, String claim, List<String> requested) {
         // A mapper that is not multivalued yields a single string instead of a list, and group
         // mappers with "Full group path" on yield /staff where a Mac asks for staff.
-        Set<String> memberOf = names(value)
+        Set<String> memberOf = names(tokenClaims.get(claim))
                 .map(GroupMembership::withoutLeadingSlash)
                 .collect(Collectors.toSet());
         return requested.stream()
